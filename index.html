@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="China — photographs by Seamus Dolan, Flaneur 718">
+
+  <!-- ============================================================
+       FLANEUR 718 — LOCATION PAGES PROTOTYPE
+       Page: China — MOBILE
+       Body class: fl718-china-page
+       CSS prefix: fl718-china- (page-specific) / fl718-loc- (shared)
+       Page type: Standard Gallery (photo page)
+
+         Mobile changes from desktop:
+         - Hero: 100vh/100dvh (not aspect-ratio). object-position: center 40%.
+           Caption hidden on mobile (display:none at max-width:480px).
+           Title block padding: 0 20px.
+         - Grid: columns:1, padding-top:8vh, y-drift for ALL clusters
+           (urban switches from x-drift to y-drift on mobile).
+           Stagger: index * 0.05s (replaces 3-col column-stagger).
+         - Three-act coordination: chinaHeroComplete + chinaOnHeroComplete.
+           Grid items visible at load wait for hero before revealing.
+           Failsafe setTimeout(chinaOnHeroComplete, 5500).
+         - Lightbox: iOS scroll lock (position:fixed + top:-scrollY).
+           overscroll-behavior:contain on all lightbox layers.
+           Parallel-track open already on desktop — carried unchanged.
+           Touch swipe already on desktop — carried unchanged.
+         - After-content: @media (max-width:700px) rules already in desktop,
+           carried here unchanged.
+
+       GSAP version: 3.12.5 (frozen — never upgrade without full test)
+       JS prefix: china
+       Photos: 18 (grid) + 1 (hero) = 19 total
+       Created: 2026-04-13
+
+       MOBILE GRID SEQUENCE (resequenced for 1-col single-column flow):
+         00 — cat selfie woman (portrait, urban opener)
+         01 — tennis seniors (landscape, urban social)
+         02 — train candid family (portrait, transit — intimacy pivot)
+         03 — bike street family (landscape, urban transport)
+         04 — candid portrait mountain transport (landscape, transit)
+         05 — transport landscape portrait (landscape, closes transit)
+         06 — rice field mountain (landscape, pastoral — valley opens)
+         07 — stern woman village (landscape, pastoral)
+         08 — village worker mountain (landscape, pastoral)
+         09 — fire biking spontaneous (landscape, pastoral energy)
+         10 — sunset thinker grid (landscape, golden — echoes hero)
+         11 — sunset portrait duality mirror (landscape, golden)
+         12 — night portrait mountain lights (landscape, night — breaker)
+         13 — sunset candid portrait duality (landscape, golden)
+         14 — sunset candid portrait twilight (landscape, golden → twilight)
+         15 — village candid photographer (landscape, night)
+         16 — Guangzhou night street labor (landscape, urban-night)
+         17 — Guangzhou night mystery (landscape, urban-night close)
+
+       What this achieves vs desktop:
+         - Inserts night portrait (desktop #15) between golden pairs 10–11
+           and 13–14, breaking the 4-in-a-row golden run into 2+1+2.
+         - Moves train candid (portrait) earlier to interrupt landscape wall.
+         - All 18 photos present — none cut.
+  ============================================================ -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@1,400&display=swap" rel="stylesheet">
+
+  <!-- Shared city card system -->
+  <link rel="stylesheet" href="./fl718-ws-city-system.css">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <title>China — Flaneur 718</title>
+
+  <style>
+    /* ============================================================
+       ALL CSS SCOPED TO: body.fl718-china-page
+       ============================================================ */
+
+    /* ------------------------------------------------------------
+       BASE RESET & BODY
+       ------------------------------------------------------------ */
+    body.fl718-china-page {
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden; /* Safari <16 fallback */
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      overscroll-behavior-y: auto;
+      background-color: #f2ede3;
+      color: #1a1a1a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :where(body.fl718-china-page) *,
+    :where(body.fl718-china-page) *::before,
+    :where(body.fl718-china-page) *::after {
+      box-sizing: border-box;
+    }
+
+    body.fl718-china-page img {
+      max-width: 100%;
+      display: block;
+    }
+
+    /* ------------------------------------------------------------
+       VISUALLY HIDDEN
+       ------------------------------------------------------------ */
+    body.fl718-china-page .fl718-china-visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* ============================================================
+       HERO — mobile: 100vh/100dvh, object-position center 40%
+       ============================================================ */
+
+    body.fl718-china-page .fl718-china-hero {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: clip;
+      background-color: #ede8dc;
+    }
+
+    body.fl718-china-page .fl718-china-hero__image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      /* Mobile: pull slightly upward — sky breathing room for title block,
+         figure stays in lower portion. */
+      object-position: center 40%;
+      display: block;
+      opacity: 0;
+      transform-origin: center center;
+    }
+
+    /* Gradient — upper-left corner atmosphere */
+    body.fl718-china-page .fl718-china-hero__gradient {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 65%;
+      background:
+        linear-gradient(to bottom, rgba(12, 8, 2, 0.52) 0%, transparent 100%),
+        radial-gradient(ellipse at 0% 0%, rgba(18, 10, 2, 0.55) 0%, transparent 65%);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Title block — mobile: tighter left padding */
+    body.fl718-china-page .fl718-china-hero__title-block {
+      position: absolute;
+      top: clamp(28px, 7vh, 60px);
+      left: 0;
+      padding: 0 20px;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    /* Eyebrow */
+    body.fl718-china-page .fl718-china-hero__eyebrow {
+      display: block;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      /* Mobile: slightly larger floor for legibility */
+      font-size: clamp(9px, 2.8vw, 11px);
+      font-weight: 300;
+      font-style: normal;
+      letter-spacing: 0.50em;
+      text-transform: uppercase;
+      color: rgba(252, 244, 228, 0.72);
+      text-shadow: 0 1px 8px rgba(10, 6, 0, 0.50);
+      margin-bottom: clamp(8px, 1.4vh, 16px);
+      opacity: 0;
+    }
+
+    /* Title — "china" */
+    body.fl718-china-page .fl718-china-hero__title {
+      display: block;
+      font-family: 'Cinzel', Georgia, serif;
+      /* Mobile: reads confidently on 375px without dominating */
+      font-size: clamp(52px, 14vw, 72px);
+      font-weight: 400;
+      font-style: normal;
+      letter-spacing: 0.28em;
+      text-transform: none;
+      color: rgba(252, 244, 228, 0.96);
+      line-height: 0.92;
+      margin: 0;
+      opacity: 0;
+      text-shadow: 0 2px 24px rgba(10, 6, 0, 0.55), 0 1px 6px rgba(10, 6, 0, 0.35);
+    }
+
+    /* Subtitle block */
+    body.fl718-china-page .fl718-china-hero__subtitle-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: clamp(12px, 1.8vh, 22px);
+      opacity: 0;
+    }
+
+    body.fl718-china-page .fl718-china-hero__subtitle-rule {
+      display: block;
+      width: 1px;
+      height: 28px;
+      background: rgba(252, 244, 228, 0.26);
+      flex-shrink: 0;
+    }
+
+    body.fl718-china-page .fl718-china-hero__subtitle {
+      display: block;
+    }
+
+    body.fl718-china-page .fl718-china-hero__location {
+      display: block;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: clamp(9px, 2.6vw, 12px);
+      font-weight: 300;
+      font-style: italic;
+      letter-spacing: 0.22em;
+      color: rgba(252, 244, 228, 0.72);
+      text-shadow: 0 1px 8px rgba(10, 6, 0, 0.45);
+    }
+
+    body.fl718-china-page .fl718-china-hero__year {
+      display: block;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: clamp(9px, 2.6vw, 12px);
+      font-weight: 300;
+      font-style: italic;
+      letter-spacing: 0.26em;
+      color: rgba(252, 244, 228, 0.55);
+      text-shadow: 0 1px 8px rgba(10, 6, 0, 0.45);
+      margin-top: 3px;
+    }
+
+    /* Hero overlay caption — hidden on mobile (portrait crop conflict). */
+    body.fl718-china-page .fl718-china-hero__caption {
+      display: none;
+    }
+
+    /* Post-hero caption strip — mobile only.
+       Lives below the hero image, full-width, body background.
+       Lora italic — same voice as the desktop overlay caption.
+       Fades in after the hero sequence completes. */
+    body.fl718-china-page .fl718-china-hero-caption-strip {
+      background-color: #f2ede3;
+      padding: 18px clamp(22px, 6vw, 32px) 20px;
+      border-bottom: 1px solid rgba(30, 22, 8, 0.08);
+      opacity: 0;
+    }
+
+    body.fl718-china-page .fl718-china-hero-caption-strip p {
+      font-family: 'Lora', Georgia, serif;
+      font-size: clamp(12px, 3.4vw, 14px);
+      font-weight: 400;
+      font-style: italic;
+      line-height: 1.7;
+      color: rgba(40, 28, 12, 0.65);
+      margin: 0;
+    }
+
+    /* Hero ink wash veil */
+    body.fl718-china-page .fl718-china-hero__ink-veil {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: rgba(218, 205, 178, 0.35);
+      pointer-events: none;
+      opacity: 1;
+    }
+
+    /* Reduced motion: show all hero elements immediately */
+    @media (prefers-reduced-motion: reduce) {
+      body.fl718-china-page .fl718-china-hero__image {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+      body.fl718-china-page .fl718-china-hero__eyebrow,
+      body.fl718-china-page .fl718-china-hero__title,
+      body.fl718-china-page .fl718-china-hero__subtitle-block {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      body.fl718-china-page .fl718-china-hero__ink-veil {
+        opacity: 0 !important;
+      }
+    }
+
+    /* ============================================================
+       GALLERY GRID — 1-col mobile
+       ============================================================ */
+
+    body.fl718-china-page .fl718-china-grid {
+      columns: 1;
+      column-gap: 0;
+      padding: 8px;
+      padding-top: 8vh;
+      padding-bottom: 8vh;
+    }
+
+    body.fl718-china-page .fl718-china-item {
+      break-inside: avoid;
+      margin: 0 0 8px 0;
+      overflow: clip;
+      cursor: pointer;
+      position: relative;
+      display: block;
+      opacity: 0;
+    }
+
+    body.fl718-china-page .fl718-china-item img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Hover veil — dormant on touch, kept for CSS completeness */
+    body.fl718-china-page .fl718-china-item__veil {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 85% 80% at 108% -8%,
+        rgba(212, 158, 58, 0.32) 0%,
+        rgba(188, 128, 30, 0.16) 40%,
+        rgba(30, 22, 8, 0.06) 100%
+      );
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.fl718-china-page .fl718-china-item__veil {
+        display: none !important;
+      }
+    }
+
+    /* ============================================================
+       LIGHTBOX — "Ink Layers"
+       Mobile additions: overscroll-behavior:contain on all layers.
+       iOS scroll lock via JS (position:fixed + top:-scrollY).
+       ============================================================ */
+
+    body.fl718-china-page .fl718-china-grain-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    body.fl718-china-page .fl718-china-lb-dark {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 55% 55% at 50% 50%,
+        rgba(38, 24, 8, 0.88) 0%,
+        rgba(22, 14, 4, 0.95) 60%,
+        rgba(12, 7, 1, 0.98) 100%
+      );
+      z-index: 9000;
+      pointer-events: none;
+      opacity: 0;
+      overscroll-behavior: contain;
+    }
+
+    body.fl718-china-page .fl718-china-lb-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 9040;
+      pointer-events: none;
+      opacity: 0;
+      overscroll-behavior: contain;
+    }
+
+    body.fl718-china-page .fl718-china-lb-grain svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    body.fl718-china-page .fl718-china-lb-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 9100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      overscroll-behavior: contain;
+    }
+
+    body.fl718-china-page .fl718-china-lb-stage--active {
+      pointer-events: auto;
+    }
+
+    body.fl718-china-page .fl718-china-lb-backdrop {
+      position: fixed;
+      inset: 0;
+      cursor: pointer;
+      z-index: 0;
+    }
+
+    body.fl718-china-page .fl718-china-lb-image-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 100vw;
+      max-height: 100svh;
+      box-shadow:
+        0 0 0 1px rgba(120, 80, 20, 0.15),
+        0 12px 70px rgba(12, 7, 1, 0.7),
+        0 0 140px rgba(12, 7, 1, 0.4);
+    }
+
+    body.fl718-china-page .fl718-china-lb-image {
+      display: block;
+      max-width: 100vw;
+      max-height: 88svh;
+      object-fit: contain;
+      opacity: 0;
+      filter: saturate(0) brightness(1.5);
+    }
+
+    body.fl718-china-page .fl718-china-lb-caption {
+      position: absolute;
+      bottom: -1.8rem;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 0.68rem;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(230, 218, 196, 0.55);
+      letter-spacing: 0.06em;
+      margin: 0;
+    }
+
+    body.fl718-china-page .fl718-china-lb-ui {
+      position: fixed;
+      inset: 0;
+      z-index: 9200;
+      pointer-events: none;
+      opacity: 0;
+      overscroll-behavior: contain;
+    }
+
+    body.fl718-china-page .fl718-china-lb-ui--active {
+      pointer-events: auto;
+    }
+
+    body.fl718-china-page .fl718-china-lb-close-btn {
+      position: absolute;
+      top: clamp(1rem, 2.5vw, 1.8rem);
+      right: clamp(1rem, 2.5vw, 1.8rem);
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(22, 14, 4, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 50%;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.8);
+      transition: background 0.2s ease;
+    }
+
+    body.fl718-china-page .fl718-china-lb-close-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+    }
+
+    body.fl718-china-page .fl718-china-lb-counter {
+      position: absolute;
+      bottom: clamp(1rem, 2.5vw, 1.8rem);
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 0.65rem;
+      font-weight: 300;
+      letter-spacing: 0.2em;
+      color: rgba(255, 255, 255, 0.38);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    body.fl718-china-page .fl718-china-lb-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(22, 14, 4, 0.22);
+      border: none;
+      cursor: pointer;
+      color: rgba(255, 255, 255, 0.55);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    body.fl718-china-page .fl718-china-lb-nav svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    body.fl718-china-page .fl718-china-lb-prev { left: 0.25rem; }
+    body.fl718-china-page .fl718-china-lb-next { right: 0.25rem; }
+
+    body.fl718-china-page .fl718-china-lb-close-btn:focus-visible,
+    body.fl718-china-page .fl718-china-lb-nav:focus-visible {
+      outline: 2px solid rgba(212, 158, 58, 0.7);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body.fl718-china-page .fl718-china-lb-image {
+        opacity: 1 !important;
+        filter: none !important;
+      }
+    }
+
+    /* ============================================================
+       AFTER-CONTENT — International Static Burst pattern
+       Desktop @media (max-width:700px) rules carried unchanged.
+       ============================================================ */
+
+    body.fl718-china-page .fl718-china-after {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 80px 40px 140px;
+    }
+
+    body.fl718-china-page .fl718-china-after__dateline {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0;
+      margin-bottom: 40px;
+    }
+
+    body.fl718-china-page .fl718-china-after__city {
+      font-family: 'Courier Prime', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #3a3226;
+    }
+
+    body.fl718-china-page .fl718-china-after__sep {
+      font-family: 'Courier Prime', monospace;
+      font-size: 13px;
+      font-weight: 400;
+      color: #ccc4b4;
+      margin: 0 20px;
+      user-select: none;
+    }
+
+    body.fl718-china-page .fl718-china-after__coords {
+      font-family: 'Courier Prime', monospace;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: #9a9080;
+    }
+
+    body.fl718-china-page .fl718-china-after__year {
+      font-family: 'Courier Prime', monospace;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: #9a9080;
+    }
+
+    body.fl718-china-page .fl718-china-after__rule {
+      width: 100%;
+      height: 1px;
+      background: #ccc4b4;
+      margin-bottom: 36px;
+      transform-origin: left center;
+    }
+
+    body.fl718-china-page .fl718-china-after__eyebrow {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: #9a9080;
+      margin-bottom: 24px;
+    }
+
+    body.fl718-china-page .fl718-china-after__strip {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 36px;
+      overflow-x: clip;
+    }
+
+    body.fl718-china-page .fl718-china-wipe-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #111;
+      transform: translateX(-100%);
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    body.fl718-china-page .fl718-china-burst-char {
+      position: fixed;
+      font-family: 'Courier Prime', monospace;
+      font-size: 9px;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.9);
+      text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+      pointer-events: none;
+      z-index: 200;
+    }
+
+    body.fl718-china-page .fl718-china-after__bottom-rule {
+      width: 100%;
+      height: 1px;
+      background: #ccc4b4;
+      margin-bottom: 28px;
+    }
+
+    /* Taxonomy — 2-col CSS grid. Separators hidden via CSS. */
+    body.fl718-china-page .fl718-china-after__taxonomy {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px 24px;
+    }
+
+    body.fl718-china-page .fl718-china-after__tax-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0 6px;
+    }
+
+    @media (max-width: 700px) {
+      body.fl718-china-page .fl718-china-after__tax-row {
+        flex-wrap: nowrap;
+      }
+    }
+
+    body.fl718-china-page .fl718-china-after__tax-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #ccc4b4;
+      margin-right: 10px;
+      white-space: nowrap;
+    }
+
+    body.fl718-china-page .fl718-china-after__tax-link {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #9a9080;
+      text-decoration: none;
+      transition: color 0.2s ease;
+      white-space: nowrap;
+      padding: 13px 0;
+    }
+
+    body.fl718-china-page .fl718-china-after__tax-sep {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      color: #ccc4b4;
+      padding: 0 4px;
+      user-select: none;
+      display: none;
+    }
+
+    /* After-content animation initial states */
+    @media (prefers-reduced-motion: no-preference) {
+      body.fl718-china-page .fl718-china-after__dateline  { opacity: 0; }
+      body.fl718-china-page .fl718-china-after__rule      { transform: scaleX(0); }
+      body.fl718-china-page .fl718-china-after__eyebrow   { opacity: 0; }
+      body.fl718-china-page .fl718-ws-city                { opacity: 0; }
+      body.fl718-china-page .fl718-china-after__bottom-rule { opacity: 0; }
+      body.fl718-china-page .fl718-china-after__taxonomy  { opacity: 0; }
+    }
+
+    /* Mobile after-content */
+    @media (max-width: 700px) {
+      body.fl718-china-page .fl718-china-after {
+        padding: 64px 0 100px;
+      }
+
+      body.fl718-china-page .fl718-china-after__dateline {
+        padding: 0 24px;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      body.fl718-china-page .fl718-china-after__sep {
+        display: none;
+      }
+
+      body.fl718-china-page .fl718-china-after__rule,
+      body.fl718-china-page .fl718-china-after__bottom-rule {
+        margin-left: 24px;
+        margin-right: 24px;
+        width: calc(100% - 48px);
+      }
+
+      body.fl718-china-page .fl718-china-after__eyebrow {
+        padding: 0 24px;
+      }
+
+      body.fl718-china-page .fl718-china-after__strip {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x mandatory;
+        padding: 0 24px;
+        padding-inline-end: 24px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      body.fl718-china-page .fl718-china-after__strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      body.fl718-china-page .fl718-china-after__taxonomy {
+        grid-template-columns: 1fr;
+        padding: 0 24px;
+      }
+    }
+
+    /* ============================================================
+       REDUCED MOTION + NO-JS FALLBACKS
+       ============================================================ */
+
+    @media (prefers-reduced-motion: reduce) {
+      body.fl718-china-page .fl718-china-item {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+      body.fl718-china-page .fl718-china-after__dateline,
+      body.fl718-china-page .fl718-china-after__rule,
+      body.fl718-china-page .fl718-china-after__eyebrow,
+      body.fl718-china-page .fl718-ws-city,
+      body.fl718-china-page .fl718-china-after__bottom-rule,
+      body.fl718-china-page .fl718-china-after__taxonomy {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
+    /* No-JS: show everything immediately. */
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-item {
+      opacity: 1;
+      filter: none;
+    }
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero__image {
+      opacity: 1;
+    }
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero__eyebrow,
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero__title,
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero__subtitle-block {
+      opacity: 1;
+    }
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero__ink-veil {
+      opacity: 0;
+    }
+    body.fl718-china-page:not(.fl718-js-loaded) .fl718-china-hero-caption-strip {
+      opacity: 1;
+    }
+
+  </style>
+</head>
+
+<body class="fl718-china-page">
+
+  <!-- ============================================================
+       HERO — Yangshuo sunset thinker photograph
+       Same photo as desktop. Landscape 3:2 crops well to mobile portrait
+       4:3 (100dvh). Figure is bottom-center; sky is upper half.
+       object-position: center 40% pulls the sky into the title block.
+  ============================================================ -->
+  <section class="fl718-china-hero" aria-label="China hero photograph — Yangshuo at sunset">
+
+    <h1 class="fl718-china-visually-hidden">China</h1>
+
+    <div class="fl718-china-hero__gradient" aria-hidden="true"></div>
+    <div class="fl718-china-hero__ink-veil" id="chinaHeroInkVeil" aria-hidden="true"></div>
+
+    <img
+      class="fl718-china-hero__image"
+      id="chinaHeroImage"
+      src="./china-assets/china-yangshuo-sunset-candid-thinker-2022-.jpg"
+      alt="A solitary figure stands in silhouette against the golden Yangshuo sunset — Karst peaks dissolving into warm haze behind them"
+      loading="eager"
+      decoding="sync"
+      draggable="false">
+
+    <div class="fl718-china-hero__title-block" id="chinaHeroTitleBlock">
+      <span class="fl718-china-hero__eyebrow" id="chinaHeroEyebrow">East Asia</span>
+      <span class="fl718-china-hero__title" id="chinaHeroTitle">china</span>
+      <div class="fl718-china-hero__subtitle-block" id="chinaHeroSubtitleBlock">
+        <span class="fl718-china-hero__subtitle-rule" aria-hidden="true"></span>
+        <span class="fl718-china-hero__subtitle">
+          <span class="fl718-china-hero__location">Guangzhou &amp; Yangshuo</span>
+          <span class="fl718-china-hero__year">2018</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Caption: overlay hidden on mobile via CSS above. -->
+    <p class="fl718-china-hero__caption" id="chinaHeroCaption" aria-hidden="true">Guangzhou builds the future. Yangshuo poses for the past.<br>Neither is entirely honest.</p>
+
+  </section>
+
+  <!-- Post-hero caption strip — mobile only.
+       The editorial observation that floats over the hero on desktop
+       lives here on mobile, below the image where it has room to breathe. -->
+  <div class="fl718-china-hero-caption-strip" id="chinaHeroCaptionStrip">
+    <p>Guangzhou builds the future.<br>Yangshuo poses for the past.<br>Neither is entirely honest.</p>
+  </div>
+
+
+  <!-- ============================================================
+       GALLERY GRID — 1-col mobile layout
+       MOBILE SEQUENCE: resequenced to break consecutive-run problems.
+       See header comment for full rationale.
+
+       Mobile grid entrance: "The Haze Parts" adapted for 1-col:
+         - y-drift on ALL clusters (urban switches from x to y on mobile)
+         - Stagger: index * 0.05s (flat sequential, no column banding)
+         - Three-act: items visible at load wait for chinaOnHeroComplete
+  ============================================================ -->
+  <main id="fl718-china-grid-main" aria-label="China photograph gallery">
+    <div class="fl718-china-grid">
+
+      <!-- 00 — cat selfie woman: strong urban opener, portrait orientation -->
+      <figure class="fl718-china-item" data-index="0" data-medium="digital" data-cluster="urban">
+        <img
+          src="./china-assets/China-streets-selfie-cat-woman-blur-2018.jpg"
+          alt="A woman on the streets of China takes a selfie with a cat — blurred motion, street energy, strangeness"
+          width="1440" height="1920"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 01 — tennis seniors: Guangzhou public life, social warmth -->
+      <figure class="fl718-china-item" data-index="1" data-medium="digital" data-cluster="urban">
+        <img
+          src="./china-assets/guangzhou-china-tennis-seniors-public-life-photo-2022.jpg"
+          alt="Seniors playing tennis in a Guangzhou public space — daily life, social warmth, street documentary"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 02 — train candid family portrait: intimacy, portrait orientation breaks landscape wall -->
+      <figure class="fl718-china-item" data-index="2" data-medium="digital" data-cluster="transit">
+        <img
+          src="./china-assets/china-train-candid-portrait-daily-life-transport-family-2022.jpg"
+          alt="A candid portrait of a family on a Chinese train — daily life, intimacy in transit"
+          width="1440" height="1920"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 03 — bike street family: Guangzhou daily transport -->
+      <figure class="fl718-china-item" data-index="3" data-medium="digital" data-cluster="urban">
+        <img
+          src="./china-assets/guangzhou-china-bike-street-photo-daily-transport-family-2022.jpg"
+          alt="A family on a bicycle in Guangzhou — daily transport, intimate street moment"
+          width="1920" height="1280"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 04 — candid portrait mountain transport: passenger, mountain view -->
+      <figure class="fl718-china-item" data-index="4" data-medium="digital" data-cluster="transit">
+        <img
+          src="./china-assets/china-candid-portrait-transport-mountain-daily-life-2022.jpg"
+          alt="A candid portrait of a passenger against mountain backdrop — transport, daily life, China landscape"
+          width="1920" height="1280"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 05 — transport landscape portrait: closes transit cluster -->
+      <figure class="fl718-china-item" data-index="5" data-medium="digital" data-cluster="transit">
+        <img
+          src="./china-assets/china-transport-candid-portrait-landscape-2022.jpg"
+          alt="A candid portrait in transport with Chinese landscape beyond — the face and the landscape, one frame"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 06 — rice field mountain landscape: the valley opens, pastoral -->
+      <figure class="fl718-china-item" data-index="6" data-medium="digital" data-cluster="pastoral">
+        <img
+          src="./china-assets/china-rice-field-peaceful-mountain-landscape-2022.jpg"
+          alt="Yangshuo rice fields and Karst mountains — peaceful, pastoral, the valley in deep green"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 07 — stern woman village life: strong face, pastoral -->
+      <figure class="fl718-china-item" data-index="7" data-medium="digital" data-cluster="pastoral">
+        <img
+          src="./china-assets/china-candid-portrait-stern-woman-village-life-2022.jpg"
+          alt="A stern-faced woman in Yangshuo village — candid portrait, strong presence, daily life"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 08 — village worker mountain daily life -->
+      <figure class="fl718-china-item" data-index="8" data-medium="digital" data-cluster="pastoral">
+        <img
+          src="./china-assets/china-yangshuo-village-worker-mountain-daily-life-2022-.jpg"
+          alt="A village worker in Yangshuo with Karst mountains behind — labor, landscape, daily life"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 09 — fire biking spontaneous moment: pastoral energy -->
+      <figure class="fl718-china-item" data-index="9" data-medium="digital" data-cluster="pastoral">
+        <img
+          src="./china-assets/china-yangshuo-fire-village-mountain-biking-spontaneous-moment-2022-.jpg"
+          alt="A spontaneous moment — fire, a bicycle, village life in Yangshuo, mountains behind"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 10 — sunset thinker (grid version): echoes hero, golden hour begins -->
+      <figure class="fl718-china-item" data-index="10" data-medium="digital" data-cluster="golden">
+        <img
+          src="./china-assets/china-yangshuo-sunset-candid-thinker-2022-.jpg"
+          alt="A solitary figure in thought at Yangshuo sunset — golden hour, quiet contemplation"
+          width="1920" height="1280"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 11 — sunset portrait duality mirror -->
+      <figure class="fl718-china-item" data-index="11" data-medium="digital" data-cluster="golden">
+        <img
+          src="./china-assets/china-yangshuo-sunset-portrait-duality-mirror-2022.jpg"
+          alt="A portrait at Yangshuo sunset — duality, mirror, two selves in the golden light"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 12 — night portrait mountain lights: BREAKER between golden runs (10–11 and 13–14) -->
+      <figure class="fl718-china-item" data-index="12" data-medium="digital" data-cluster="night">
+        <img
+          src="./china-assets/china-yangshuo-night-portrait-mountain-lights-2022.jpg"
+          alt="A portrait at Yangshuo night — mountain lights behind, the valley after dark"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 13 — sunset candid portrait duality: back into warmth briefly -->
+      <figure class="fl718-china-item" data-index="13" data-medium="digital" data-cluster="golden">
+        <img
+          src="./china-assets/china-yangshuo-sunset-candid-portrait-duality-2022.jpg"
+          alt="A candid portrait at Yangshuo sunset — duality in the golden light, the hour between"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 14 — sunset candid portrait twilight: golden → twilight fade -->
+      <figure class="fl718-china-item" data-index="14" data-medium="digital" data-cluster="golden">
+        <img
+          src="./china-assets/china-yangshuo-sunset-candid-portrait-twilight-2022.jpg"
+          alt="A candid portrait at Yangshuo as sunset fades to twilight — the transition, the last warmth"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 15 — village candid photographer: observer observed, night -->
+      <figure class="fl718-china-item" data-index="15" data-medium="digital" data-cluster="night">
+        <img
+          src="./china-assets/china-yangshuo-village-candid-portrait-photographer-2022-.jpg"
+          alt="A candid portrait of a photographer in Yangshuo village — the observer observed, night"
+          width="1920" height="1280"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 16 — Guangzhou night street labor: urban dark closes -->
+      <figure class="fl718-china-item" data-index="16" data-medium="digital" data-cluster="urban-night">
+        <img
+          src="./china-assets/guangzhou-china-night-street-labor-light-shadow-2022.jpg"
+          alt="Guangzhou at night — street labor, strong light and shadow, the city still at work"
+          width="1920" height="1536"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+      <!-- 17 — Guangzhou night mystery: page closes in dark, quiet -->
+      <figure class="fl718-china-item" data-index="17" data-medium="digital" data-cluster="urban-night">
+        <img
+          src="./china-assets/guangzhou-china-night-street-mystery-light-shadow-2022.jpg"
+          alt="Guangzhou at night — mystery, strong light and shadow, the city's dark register"
+          width="1920" height="1280"
+          loading="lazy"
+          decoding="async">
+        <div class="fl718-china-item__veil" aria-hidden="true"></div>
+      </figure>
+
+    </div>
+  </main>
+
+
+  <!-- ============================================================
+       AFTER-CONTENT — International Static Burst pattern
+  ============================================================ -->
+  <aside class="fl718-china-after" id="chinaAfterSection" aria-label="Related locations and taxonomy">
+
+    <div class="fl718-china-after__dateline" id="chinaAfterDateline">
+      <span class="fl718-china-after__city">China</span>
+      <span class="fl718-china-after__sep">&middot;</span>
+      <span class="fl718-china-after__coords">24°8′N 110°17′E</span>
+      <span class="fl718-china-after__sep">&middot;</span>
+      <span class="fl718-china-after__year">2018</span>
+    </div>
+
+    <div class="fl718-china-after__rule" id="chinaAfterRule" aria-hidden="true"></div>
+    <div class="fl718-china-after__eyebrow" id="chinaAfterEyebrow">From the Field</div>
+    <div class="fl718-china-after__strip" id="chinaAfterStrip" role="list"></div>
+    <div class="fl718-china-after__bottom-rule" id="chinaAfterBottomRule" aria-hidden="true"></div>
+
+    <nav class="fl718-china-after__taxonomy" id="chinaAfterTaxonomy" aria-label="Photography categories in this collection">
+      <div class="fl718-china-after__tax-row">
+        <span class="fl718-china-after__tax-label">Style</span>
+        <a class="fl718-china-after__tax-link" href="#" aria-label="Browse Street Photography collection">Street Photography</a>
+        <span class="fl718-china-after__tax-sep" aria-hidden="true">&middot;</span>
+        <a class="fl718-china-after__tax-link" href="#" aria-label="Browse Landscapes collection">Landscapes</a>
+        <span class="fl718-china-after__tax-sep" aria-hidden="true">&middot;</span>
+        <a class="fl718-china-after__tax-link" href="#" aria-label="Browse Portrait collection">Portrait</a>
+      </div>
+      <div class="fl718-china-after__tax-row">
+        <span class="fl718-china-after__tax-label">Format</span>
+        <a class="fl718-china-after__tax-link" href="#" aria-label="Browse Digital format">Digital</a>
+      </div>
+    </nav>
+
+  </aside>
+
+
+  <!-- LIGHTBOX — "Ink Layers" -->
+
+  <svg class="fl718-china-grain-defs" aria-hidden="true">
+    <defs>
+      <filter id="chinaGrainFilter" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency="0.68 0.62"
+          numOctaves="4"
+          seed="22"
+          stitchTiles="stitch"
+          result="grainOut"
+        />
+        <feColorMatrix
+          type="matrix"
+          values="
+            0.35  0.28  0.12  0  0.18
+            0.22  0.18  0.08  0  0.12
+            0.10  0.08  0.04  0  0.06
+            0     0     0     0.55  0
+          "
+          result="sepiaGrain"
+        />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="fl718-china-lb-dark" id="chinaLbDark" aria-hidden="true"></div>
+
+  <div class="fl718-china-lb-grain" id="chinaLbGrain" aria-hidden="true">
+    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="0" y="0" width="100%" height="100%"
+        fill="rgba(180,140,80,1)"
+        filter="url(#chinaGrainFilter)"
+      />
+    </svg>
+  </div>
+
+  <div
+    class="fl718-china-lb-stage"
+    id="chinaLbStage"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Photograph lightbox"
+    aria-hidden="true">
+
+    <div class="fl718-china-lb-backdrop" id="chinaLbBackdrop"></div>
+
+    <div class="fl718-china-lb-image-wrap" id="chinaLbImageWrap">
+      <img
+        class="fl718-china-lb-image"
+        id="chinaLbImage"
+        alt=""
+        loading="eager"
+        decoding="async">
+      <p class="fl718-china-lb-caption" id="chinaLbCaption" aria-live="polite"></p>
+    </div>
+
+  </div>
+
+  <div class="fl718-china-lb-ui" id="chinaLbUi" aria-hidden="true">
+
+    <button class="fl718-china-lb-close-btn" id="chinaLbCloseBtn" aria-label="Close lightbox">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <line x1="2" y1="2" x2="14" y2="14"/>
+        <line x1="14" y1="2" x2="2" y2="14"/>
+      </svg>
+    </button>
+
+    <div class="fl718-china-lb-counter" id="chinaLbCounter" aria-live="polite"></div>
+
+    <button class="fl718-china-lb-nav fl718-china-lb-prev" id="chinaLbPrev" aria-label="Previous photograph">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <polyline points="13,4 7,10 13,16"/>
+      </svg>
+    </button>
+
+    <button class="fl718-china-lb-nav fl718-china-lb-next" id="chinaLbNext" aria-label="Next photograph">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <polyline points="7,4 13,10 7,16"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <div class="fl718-china-wipe-bar" id="chinaWipeBar" aria-hidden="true"></div>
+
+
+  <!-- ============================================================
+       ANIMATION SCRIPTS
+
+       Script 1: JS-loaded class
+       Script 2: Three-act coordination vars (shared across scripts)
+       Script 3: Hero "The Ink Wash Unfolds" — fires chinaOnHeroComplete at ~3.5s
+       Script 4: Grid "The Haze Parts" — mobile: y-drift all, flat stagger, three-act
+       Script 5: Hover veil (harmless on touch)
+       Script 6: Lightbox — iOS scroll lock + parallel-track open
+       Script 7: After-content entrance + Static Burst
+  ============================================================ -->
+
+  <!-- Script 1: Mark JS as loaded -->
+  <script>
+    (function() {
+      document.body.classList.add('fl718-js-loaded');
+    })();
+  </script>
+
+  <!-- Script 2: Three-act coordination — shared state between hero and grid.
+       Must run before both hero and grid scripts.
+       chinaHeroComplete:   boolean — set true when hero animation ends.
+       chinaOnHeroComplete: function — called by grid script to register its callback.
+       Failsafe: setTimeout in hero fires chinaOnHeroComplete after 5500ms regardless.
+  -->
+  <script>
+    var chinaHeroComplete = false;
+    var chinaOnHeroComplete = null;
+  </script>
+
+  <!-- Script 3: Hero "The Ink Wash Unfolds"
+       Mobile: same animation as desktop. x-drift on typography unchanged.
+       Fires chinaOnHeroComplete() at end of hero sequence (~3.5s).
+       Failsafe setTimeout(chinaOnHeroComplete, 5500) ensures grid never hangs.
+  -->
+  <script>
+    (function() {
+      'use strict';
+
+      var chinaHeroReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var heroImage         = document.getElementById('chinaHeroImage');
+      var heroEyebrow       = document.getElementById('chinaHeroEyebrow');
+      var heroTitle         = document.getElementById('chinaHeroTitle');
+      var heroSubtitleBlock = document.getElementById('chinaHeroSubtitleBlock');
+      var inkVeil           = document.getElementById('chinaHeroInkVeil');
+
+      var filterPhase1Duration = 1.4;
+
+      if (!heroImage) return;
+
+      function fireHeroComplete() {
+        chinaHeroComplete = true;
+        if (chinaOnHeroComplete) chinaOnHeroComplete();
+        /* Caption strip: fades in just as the hero sequence settles */
+        var captionStrip = document.getElementById('chinaHeroCaptionStrip');
+        if (captionStrip && !chinaHeroReducedMotion) {
+          gsap.to(captionStrip, { opacity: 1, duration: 0.9, ease: 'power1.out', delay: 0.2 });
+        } else if (captionStrip) {
+          gsap.set(captionStrip, { opacity: 1 });
+        }
+      }
+
+      /* Failsafe — releases grid even if hero image fails silently */
+      setTimeout(function() {
+        if (!chinaHeroComplete) fireHeroComplete();
+      }, 5500);
+
+      if (chinaHeroReducedMotion) {
+        gsap.set([heroImage, heroEyebrow, heroTitle, heroSubtitleBlock], { opacity: 1 });
+        gsap.set(heroImage, { scale: 1, filter: 'none' });
+        gsap.set([heroEyebrow, heroTitle, heroSubtitleBlock], { x: 0 });
+        if (inkVeil) gsap.set(inkVeil, { opacity: 0 });
+        /* Release grid immediately on reduced motion */
+        fireHeroComplete();
+        return;
+      }
+
+      gsap.set(heroImage, {
+        opacity: 0,
+        scale: 1.02,
+        transformOrigin: 'center center',
+        filter: 'grayscale(1) contrast(1.4) brightness(0.88)'
+      });
+      gsap.set(heroEyebrow,       { opacity: 0, x: -6 });
+      gsap.set(heroTitle,         { opacity: 0, x: -6 });
+      gsap.set(heroSubtitleBlock, { opacity: 0, x: -6 });
+      if (inkVeil) gsap.set(inkVeil, { opacity: 1 });
+
+      function runHeroAnimation() {
+
+        var tl = gsap.timeline({
+          onComplete: fireHeroComplete
+        });
+
+        /* IMAGE: opacity */
+        tl.to(heroImage, {
+          opacity: 1,
+          duration: 2.0,
+          ease: 'power1.out'
+        }, 0);
+
+        /* IMAGE: scale breathes in */
+        tl.to(heroImage, {
+          scale: 1.0,
+          duration: 3.0,
+          ease: 'power2.out'
+        }, 0);
+
+        /* INK VEIL: paper tone lifts */
+        if (inkVeil) {
+          tl.to(inkVeil, {
+            opacity: 0,
+            duration: 2.2,
+            ease: 'power2.out'
+          }, 0);
+        }
+
+        /* FILTER phase 1: ink paper → warm tint */
+        tl.fromTo(heroImage,
+          { filter: 'grayscale(1) contrast(1.4) brightness(0.88)' },
+          { filter: 'grayscale(0.3) contrast(1.08) brightness(0.96)',
+            duration: filterPhase1Duration,
+            ease: 'power1.out' },
+          0
+        );
+
+        /* FILTER phase 2: warm tint → full color */
+        tl.fromTo(heroImage,
+          { filter: 'grayscale(0.3) contrast(1.08) brightness(0.96)' },
+          { filter: 'grayscale(0) contrast(1.0) brightness(1.0)',
+            duration: 2.1,
+            ease: 'power2.out' },
+          filterPhase1Duration
+        );
+
+        /* TYPOGRAPHY */
+        tl.to(heroEyebrow, {
+          x: 0, opacity: 1,
+          duration: 0.8,
+          ease: 'power2.out'
+        }, 1.0);
+
+        tl.to(heroTitle, {
+          x: 0, opacity: 1,
+          duration: 1.0,
+          ease: 'power2.out'
+        }, 1.3);
+
+        tl.to(heroSubtitleBlock, {
+          x: 0, opacity: 1,
+          duration: 0.7,
+          ease: 'power2.out'
+        }, 1.7);
+
+        /* Timeline onComplete fires fireHeroComplete at ~3.5s */
+      }
+
+      if (heroImage.complete) {
+        runHeroAnimation();
+      } else {
+        heroImage.addEventListener('load', runHeroAnimation, { once: true });
+        heroImage.addEventListener('error', function() {
+          gsap.set([heroImage, heroEyebrow, heroTitle, heroSubtitleBlock], { opacity: 1, x: 0 });
+          gsap.set(heroImage, { filter: 'none', scale: 1 });
+          if (inkVeil) gsap.set(inkVeil, { opacity: 0 });
+          fireHeroComplete();
+        }, { once: true });
+      }
+
+    })();
+  </script>
+
+  <!-- Script 4: Grid "The Haze Parts" — mobile adaptations:
+       - y-drift for ALL clusters (urban switches from x-drift to y-drift on mobile;
+         lateral drift is weak on a narrow single-column).
+       - Flat stagger: index * 0.05s (replaces 3-col column-based stagger).
+       - Three-act: items in-viewport at load wait for chinaOnHeroComplete;
+         below-fold items observed normally by IntersectionObserver.
+       - Shared observer (not per-item) — one IO fires multiple entries.
+       - Height guard (height >= 10) prevents zero-height false fires.
+  -->
+  <script>
+    (function() {
+      'use strict';
+
+      var chinaGridReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var chinaGridItemsArr = Array.prototype.slice.call(
+        document.querySelectorAll('.fl718-china-item')
+      );
+      if (!chinaGridItemsArr.length) return;
+
+      if (chinaGridReducedMotion) {
+        /* CSS already shows all at opacity:1. Ensure GSAP clear. */
+        gsap.set(chinaGridItemsArr, { opacity: 1, filter: 'none', y: 0, clearProps: 'filter,y' });
+        return;
+      }
+
+      /* Starting state — y-drift for all on mobile */
+      gsap.set(chinaGridItemsArr, {
+        opacity: 0,
+        y: 6,
+        filter: 'blur(7px) saturate(0.3)',
+        willChange: 'filter, transform, opacity'
+      });
+
+      function chinaRevealItem(item) {
+        var idx = parseInt(item.getAttribute('data-index'), 10) || 0;
+        var staggerDelay = idx * 0.05;
+
+        var tl = gsap.timeline({
+          delay: staggerDelay,
+          onComplete: function() {
+            gsap.set(item, { clearProps: 'willChange,filter,y' });
+          }
+        });
+
+        tl.to(item, {
+          opacity: 1,
+          y: 0,
+          duration: 1.6,
+          ease: 'power2.out'
+        }, 0);
+
+        tl.fromTo(item,
+          { filter: 'blur(7px) saturate(0.3)' },
+          { filter: 'blur(0px) saturate(1)', duration: 1.6, ease: 'power2.out' },
+          0
+        );
+      }
+
+      /* Shared observer for below-fold items.
+         threshold 0.08 — lower than desktop 0.12; single-column items are
+         taller so lower threshold ensures reveal before fully in view. */
+      var chinaGridObserver = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting && entry.boundingClientRect.height >= 10) {
+            chinaGridObserver.unobserve(entry.target);
+            chinaRevealItem(entry.target);
+          }
+        });
+      }, { threshold: 0.08 });
+
+      /* THREE-ACT: wait for hero to complete before activating grid */
+      chinaOnHeroComplete = function() {
+        var vph = window.innerHeight;
+        var inView = [];
+        var belowFold = [];
+
+        chinaGridItemsArr.forEach(function(item) {
+          var rect = item.getBoundingClientRect();
+          if (rect.height >= 10 && rect.top < vph) {
+            inView.push(item);
+          } else {
+            belowFold.push(item);
+          }
+        });
+
+        /* Reveal in-viewport items staggered by their data-index */
+        inView.forEach(function(item) { chinaRevealItem(item); });
+
+        /* Register below-fold items after one rAF (layout settled) */
+        requestAnimationFrame(function() {
+          belowFold.forEach(function(item) { chinaGridObserver.observe(item); });
+        });
+      };
+
+      /* If hero already completed (e.g. reduced motion fired it), run now */
+      if (chinaHeroComplete) {
+        chinaOnHeroComplete();
+      }
+
+    })();
+  </script>
+
+  <!-- Script 5: Hover veil — unchanged from desktop.
+       mouseenter/mouseleave never fires on touch — completely harmless.
+  -->
+  <script>
+    (function() {
+      'use strict';
+
+      var chinaHoverReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (chinaHoverReducedMotion) return;
+
+      var items = document.querySelectorAll('.fl718-china-item');
+      if (!items.length) return;
+
+      Array.prototype.forEach.call(items, function(item) {
+        var veil = item.querySelector('.fl718-china-item__veil');
+        var img  = item.querySelector('img');
+        if (!veil || !img) return;
+
+        item.addEventListener('mouseenter', function() {
+          gsap.killTweensOf([veil, img]);
+          gsap.set(veil, { willChange: 'opacity' });
+          gsap.to(veil, { opacity: 1, duration: 0.50, ease: 'power2.out' });
+          gsap.to(img,  { scale: 1.012, duration: 0.50, ease: 'power2.out' });
+        });
+
+        item.addEventListener('mouseleave', function() {
+          gsap.killTweensOf([veil, img]);
+          gsap.to(veil, {
+            opacity: 0,
+            duration: 0.75,
+            ease: 'power2.inOut',
+            onComplete: function() { gsap.set(veil, { clearProps: 'willChange' }); }
+          });
+          gsap.to(img, { scale: 1.0, duration: 0.75, ease: 'power2.inOut' });
+        });
+      });
+
+    })();
+  </script>
+
+  <!-- Script 6: Lightbox — "Ink Layers"
+       Mobile changes from desktop:
+         - iOS scroll lock: position:fixed + top:-scrollY (not overflow:hidden).
+           iOS Safari ignores overflow:hidden on body; this pattern is reliable.
+         - Restore: document.body.style.position = '' + scrollTo(0, scrollY).
+         - Parallel-track open already on desktop — carried unchanged.
+         - Touch swipe already on desktop — carried unchanged.
+         - overscroll-behavior:contain applied via CSS above.
+  -->
+  <script>
+    (function() {
+      'use strict';
+
+      var chinaLbReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var dark      = document.getElementById('chinaLbDark');
+      var grain     = document.getElementById('chinaLbGrain');
+      var stage     = document.getElementById('chinaLbStage');
+      var imageWrap = document.getElementById('chinaLbImageWrap');
+      var lbImage   = document.getElementById('chinaLbImage');
+      var caption   = document.getElementById('chinaLbCaption');
+      var ui        = document.getElementById('chinaLbUi');
+      var counter   = document.getElementById('chinaLbCounter');
+      var closeBtn  = document.getElementById('chinaLbCloseBtn');
+      var prevBtn   = document.getElementById('chinaLbPrev');
+      var nextBtn   = document.getElementById('chinaLbNext');
+      var backdrop  = document.getElementById('chinaLbBackdrop');
+
+      if (!dark || !stage || !lbImage) return;
+
+      var items = Array.prototype.slice.call(
+        document.querySelectorAll('.fl718-china-item')
+      );
+      var chinaLbCurrent   = 0;
+      var chinaLbIsOpen    = false;
+      var chinaLbLastFocus = null;
+      var chinaLbNavTl     = null;
+
+      /* iOS scroll lock: track scroll position before locking */
+      var chinaScrollY = 0;
+
+      var FILTER_BLEACHED = 'saturate(0) brightness(1.5)';
+      var FILTER_TINT     = 'saturate(0.35) brightness(1.15)';
+      var FILTER_NATURAL  = 'saturate(1) brightness(1)';
+
+      /* ── Open — parallel-track (Peru standard) ──────────────────
+         Darkness starts immediately on tap.
+         Image loads in parallel.
+         Photo reveals when ready; min delay = dark fade duration.
+      */
+      function chinaLbOpen(index) {
+        if (chinaLbIsOpen) return;
+        chinaLbIsOpen = true;
+        chinaLbCurrent = index;
+        chinaLbLastFocus = document.activeElement;
+
+        /* iOS scroll lock: position:fixed + top:-scrollY */
+        chinaScrollY = window.scrollY;
+        document.body.style.position = 'fixed';
+        document.body.style.top = '-' + chinaScrollY + 'px';
+        document.body.style.width = '100%';
+
+        var item    = items[index];
+        var itemImg = item ? item.querySelector('img') : null;
+
+        if (caption) {
+          var medium    = item ? item.getAttribute('data-medium') : '';
+          var filmStock = item ? item.getAttribute('data-film') : '';
+          caption.textContent = ((medium === 'analog' || medium === 'analog-color') && filmStock)
+            ? filmStock : '';
+        }
+
+        if (counter) counter.textContent = (index + 1) + ' / ' + items.length;
+
+        stage.setAttribute('aria-hidden', 'false');
+        ui.setAttribute('aria-hidden', 'false');
+        ui.classList.add('fl718-china-lb-ui--active');
+
+        gsap.set(lbImage, { opacity: 0, filter: FILTER_BLEACHED });
+        gsap.set(grain, { opacity: 0 });
+
+        if (chinaLbReducedMotion) {
+          gsap.set(dark,  { opacity: 1 });
+          gsap.set(stage, { opacity: 1 });
+          stage.classList.add('fl718-china-lb-stage--active');
+          if (itemImg) { lbImage.src = itemImg.src; lbImage.alt = itemImg.alt || ''; }
+          gsap.set(lbImage, { opacity: 1, filter: FILTER_NATURAL });
+          gsap.set(ui, { opacity: 1 });
+          if (closeBtn) closeBtn.focus();
+          return;
+        }
+
+        /* ── LAYER 1: Ink veil floods in immediately ── */
+        var darkDuration = 0.55;
+        gsap.to(dark, { opacity: 1, duration: darkDuration, ease: 'power3.in' });
+
+        /* ── TRACK B: image loads in parallel ── */
+        var imageReady = false;
+        var minDelayComplete = false;
+
+        gsap.delayedCall(darkDuration, function() {
+          minDelayComplete = true;
+          tryReveal();
+        });
+
+        if (itemImg) lbImage.alt = itemImg.alt || '';
+
+        var preload = new Image();
+        preload.decoding = 'async';
+        preload.onload = function() {
+          imageReady = true;
+          if (itemImg) lbImage.src = itemImg.src;
+          tryReveal();
+        };
+        preload.onerror = function() {
+          imageReady = true;
+          if (itemImg) lbImage.src = itemImg.src;
+          tryReveal();
+        };
+        if (itemImg) preload.src = itemImg.src;
+
+        function tryReveal() {
+          if (!imageReady || !minDelayComplete) return;
+          revealInkLayers();
+        }
+
+        function revealInkLayers() {
+          stage.classList.add('fl718-china-lb-stage--active');
+          gsap.to(stage, { opacity: 1, duration: 0.25, ease: 'power1.out' });
+
+          var tl = gsap.timeline({ onComplete: function() {
+            if (closeBtn) closeBtn.focus();
+          }});
+
+          tl.to(lbImage, { opacity: 1, duration: 0.5, ease: 'power2.out' });
+
+          tl.fromTo(lbImage,
+            { filter: FILTER_BLEACHED },
+            { filter: FILTER_TINT, duration: 0.55, ease: 'power2.inOut' }
+          );
+
+          tl.fromTo(lbImage,
+            { filter: FILTER_TINT },
+            { filter: FILTER_NATURAL, duration: 0.65, ease: 'power2.out' }
+          );
+
+          tl.to(grain, { opacity: 0.22, duration: 0.35, ease: 'power1.in' }, 0.45);
+          tl.to(grain, { opacity: 0,    duration: 0.6,  ease: 'power2.out' }, 0.9);
+          tl.to(ui, { opacity: 1, duration: 0.4, ease: 'power1.out' }, 0.5);
+        }
+      }
+
+      /* ── Close ── */
+      function chinaLbClose() {
+        if (!chinaLbIsOpen) return;
+
+        if (chinaLbReducedMotion) {
+          chinaLbReset();
+          return;
+        }
+
+        var tl = gsap.timeline({ onComplete: chinaLbReset });
+
+        tl.to(ui, { opacity: 0, duration: 0.2, ease: 'power1.in' }, 0);
+
+        tl.fromTo(lbImage,
+          { filter: FILTER_NATURAL },
+          { filter: FILTER_TINT, duration: 0.4, ease: 'power2.in' },
+          0.05
+        );
+        tl.fromTo(lbImage,
+          { filter: FILTER_TINT },
+          { filter: FILTER_BLEACHED, duration: 0.35, ease: 'power2.in' },
+          0.45
+        );
+        tl.to(lbImage, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 0.7);
+        tl.to(stage,   { opacity: 0, duration: 0.25, ease: 'power1.in' }, 0.75);
+        tl.to(dark, { opacity: 0, duration: 0.55, ease: 'power2.inOut' }, 0.6);
+      }
+
+      function chinaLbReset() {
+        chinaLbIsOpen = false;
+        gsap.set([dark, grain, stage, ui], { opacity: 0 });
+        gsap.set(lbImage, { filter: FILTER_BLEACHED, opacity: 0 });
+        stage.classList.remove('fl718-china-lb-stage--active');
+        ui.classList.remove('fl718-china-lb-ui--active');
+        stage.setAttribute('aria-hidden', 'true');
+        ui.setAttribute('aria-hidden', 'true');
+        lbImage.removeAttribute('src');
+        if (caption) caption.textContent = '';
+
+        /* iOS scroll restore */
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.width = '';
+        window.scrollTo(0, chinaScrollY);
+
+        if (chinaLbLastFocus) chinaLbLastFocus.focus();
+      }
+
+      /* ── Navigate ── */
+      function chinaLbNavigate(direction) {
+        if (chinaLbNavTl) { chinaLbNavTl.kill(); chinaLbNavTl = null; }
+
+        var next = (chinaLbCurrent + direction + items.length) % items.length;
+        chinaLbCurrent = next;
+
+        var item    = items[next];
+        var itemImg = item ? item.querySelector('img') : null;
+
+        if (counter) counter.textContent = (next + 1) + ' / ' + items.length;
+        if (caption) {
+          var medium    = item ? item.getAttribute('data-medium') : '';
+          var filmStock = item ? item.getAttribute('data-film') : '';
+          caption.textContent = ((medium === 'analog' || medium === 'analog-color') && filmStock)
+            ? filmStock : '';
+        }
+
+        if (chinaLbReducedMotion) {
+          if (itemImg) { lbImage.src = itemImg.src; lbImage.alt = itemImg.alt || ''; }
+          return;
+        }
+
+        chinaLbNavTl = gsap.timeline({ onComplete: function() { chinaLbNavTl = null; } });
+        var tl = chinaLbNavTl;
+
+        tl.fromTo(lbImage,
+          { filter: FILTER_NATURAL },
+          { filter: FILTER_BLEACHED, duration: 0.45, ease: 'power2.in' }
+        );
+        tl.to(lbImage, { opacity: 0, duration: 0.25, ease: 'power1.in' }, 0.3);
+
+        tl.call(function() {
+          if (itemImg) { lbImage.src = itemImg.src; lbImage.alt = itemImg.alt || ''; }
+        });
+
+        tl.to(lbImage, { opacity: 1, duration: 0.4, ease: 'power2.out' });
+        tl.fromTo(lbImage,
+          { filter: FILTER_BLEACHED },
+          { filter: FILTER_TINT, duration: 0.45, ease: 'power2.inOut' }
+        );
+        tl.fromTo(lbImage,
+          { filter: FILTER_TINT },
+          { filter: FILTER_NATURAL, duration: 0.5, ease: 'power2.out' }
+        );
+
+        tl.to(grain, { opacity: 0.18, duration: 0.25, ease: 'power1.in' }, 0.6);
+        tl.to(grain, { opacity: 0,    duration: 0.4,  ease: 'power2.out' }, 0.9);
+      }
+
+      /* ── Event listeners ── */
+      Array.prototype.forEach.call(items, function(item, i) {
+        item.addEventListener('click', function() { chinaLbOpen(i); });
+      });
+
+      if (closeBtn) closeBtn.addEventListener('click', chinaLbClose);
+      if (backdrop)  backdrop.addEventListener('click', chinaLbClose);
+      if (prevBtn)   prevBtn.addEventListener('click', function() { chinaLbNavigate(-1); });
+      if (nextBtn)   nextBtn.addEventListener('click', function() { chinaLbNavigate(1); });
+
+      document.addEventListener('keydown', function(e) {
+        if (!chinaLbIsOpen) return;
+        if (e.key === 'Escape')     chinaLbClose();
+        if (e.key === 'ArrowLeft')  chinaLbNavigate(-1);
+        if (e.key === 'ArrowRight') chinaLbNavigate(1);
+      });
+
+      /* Touch swipe — 40px threshold, standard mobile pattern */
+      var touchStartX = 0;
+      stage.addEventListener('touchstart', function(e) {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      stage.addEventListener('touchend', function(e) {
+        var diff = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 40) {
+          chinaLbNavigate(diff > 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+    })();
+  </script>
+
+  <!-- Script 7: After-content entrance + Static Burst link-out.
+       Unchanged from desktop except: chinaAfterReducedMotion scoped var.
+  -->
+  <script>
+    (function () {
+      'use strict';
+
+      var chinaAfterActiveCity = {
+        name:   'China',
+        region: 'East Asia',
+        href:   null
+      };
+
+      var chinaAfterLocationPool = [
+        { name: 'Hong Kong', region: 'Asia', coords: '22°19′N 114°10′E', weight: 2, href: '#',
+          photo: null, alt: 'Hong Kong' },
+        { name: 'Istanbul', region: 'Turkey', coords: '41°1′N 28°57′E', weight: 2, href: '#',
+          photo: null, alt: 'Istanbul, Turkey' },
+        { name: 'Quito', region: 'Ecuador', coords: '0°13′S 78°30′W', weight: 2, href: '#',
+          photo: null, alt: 'Quito, Ecuador' },
+        { name: 'Peru', region: 'South America', coords: '13°9′S 72°32′W', weight: 2, href: '#',
+          photo: '../../Peru/peru-assets/peru-andes-latin-america-mountain-landscape-portrait-2015.jpg',
+          alt: 'Peru' },
+        { name: 'Santo Domingo', region: 'Dominican Republic', coords: '18°28′N 69°56′W', weight: 2, href: '#',
+          photo: '../../Santo%20Domingo/santo-domingo-assets/dominican-republic-santo-domingo-pedestrian-crossing-late-afternoon-glow-2022.jpg',
+          alt: 'Santo Domingo, Dominican Republic' },
+        { name: 'Grand Canyon', region: 'Arizona', coords: '36°6′N 112°6′W', weight: 1, href: '#',
+          photo: '../../Grand%20Canyon/grand-canyon-assets/grand-canyon-35mm-black-white-landscape-2022.jpg',
+          alt: 'Grand Canyon, Arizona' },
+        { name: 'White Sands', region: 'New Mexico', coords: '32°46′N 106°10′W', weight: 1, href: '#',
+          photo: '../../White%20Sands/white-sands-assets/white-sands-analog-bw-landscape-desert-2022.jpg',
+          alt: 'White Sands, New Mexico' },
+        { name: 'Monument Valley', region: 'Arizona & Utah', coords: '36°59′N 110°6′W', weight: 1, href: '#',
+          photo: '../../Monument%20Valley/monument-valley-assets/monument-valley-car-view-duality-landscape-digital-2022.jpg',
+          alt: 'Monument Valley' },
+        { name: 'Taos', region: 'New Mexico', coords: '36°24′N 105°34′W', weight: 1, href: '#',
+          photo: '../../Taos/taos-assets/taos-new-mexico-adobe-portrait-digital-2022.jpg',
+          alt: 'Taos, New Mexico' },
+        { name: 'Santa Fe', region: 'New Mexico', coords: '35°41′N 105°56′W', weight: 1, href: '#',
+          photo: '../../Santa%20Fe/santa-fe-assets/santa-fe-color-perspective-plants-analog-2022.jpg',
+          alt: 'Santa Fe, New Mexico' },
+        { name: 'Denver', region: 'Colorado', coords: '39°44′N 104°59′W', weight: 1, href: '#',
+          photo: '../../Denver/denver-assets/Denver-architecture-lines-bw-analog-2022.jpg',
+          alt: 'Denver, Colorado' }
+      ];
+
+      var chinaAfterComingSoon = null;
+      var chinaAfterComingSoonOdds = 0.33;
+
+      function chinaAfterWeightedSample(pool, activeName, count) {
+        var eligible = pool.filter(function (c) { return c.name !== activeName && c.photo; });
+        var expanded = [];
+        eligible.forEach(function (city) {
+          for (var i = 0; i < city.weight; i++) { expanded.push(city); }
+        });
+        for (var i = expanded.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = expanded[i]; expanded[i] = expanded[j]; expanded[j] = tmp;
+        }
+        var seen = {}, result = [];
+        for (var k = 0; k < expanded.length && result.length < count; k++) {
+          if (!seen[expanded[k].name]) { seen[expanded[k].name] = true; result.push(expanded[k]); }
+        }
+        return result;
+      }
+
+      function chinaAfterBuildStrip() {
+        var strip = document.getElementById('chinaAfterStrip');
+        if (!strip) return;
+
+        var showComingSoon = chinaAfterComingSoon && (Math.random() < chinaAfterComingSoonOdds);
+        var siblingCount = showComingSoon ? 4 : 5;
+        var siblings = chinaAfterWeightedSample(chinaAfterLocationPool, chinaAfterActiveCity.name, siblingCount);
+
+        var cards = [];
+        siblings.forEach(function (city) { cards.push(chinaAfterBuildCard(city, false, false)); });
+        if (showComingSoon) { cards.push(chinaAfterBuildCard(chinaAfterComingSoon, false, true)); }
+        cards.forEach(function (card) { strip.appendChild(card); });
+      }
+
+      function chinaAfterBuildCard(city, isActive, isComingSoon) {
+        var tag = (!isActive && !isComingSoon && city.href) ? 'a' : 'div';
+        var card = document.createElement(tag);
+        card.setAttribute('role', 'listitem');
+        card.className = 'fl718-ws-city';
+
+        if (isActive) {
+          card.className += ' fl718-ws-city--active';
+          card.setAttribute('aria-current', 'page');
+        } else if (isComingSoon) {
+          card.className += ' fl718-ws-city--upcoming fl718-ws-city--coming-soon';
+        } else {
+          card.className += ' fl718-ws-city--linked fl718-ws-city--upcoming';
+          card.setAttribute('href', city.href);
+          card.setAttribute('aria-label', city.name + ' photographs');
+          if (city.coords) card.setAttribute('data-coords', city.coords);
+        }
+
+        var wrap = document.createElement('div');
+        wrap.className = 'fl718-ws-city__photo-wrap';
+
+        var img = document.createElement('img');
+        img.className = 'fl718-ws-city__photo';
+        img.src = city.photo;
+        img.alt = city.alt;
+        img.setAttribute('loading', isActive ? 'eager' : 'lazy');
+        img.setAttribute('decoding', 'async');
+        wrap.appendChild(img);
+
+        var flash = document.createElement('div');
+        flash.className = 'fl718-ws-city__flash';
+        wrap.appendChild(flash);
+
+        var ping = document.createElement('div');
+        ping.className = 'fl718-ws-city__ping';
+        wrap.appendChild(ping);
+
+        if (isComingSoon) {
+          var overlay = document.createElement('div');
+          overlay.className = 'fl718-ws-city__overlay';
+          overlay.textContent = 'Coming Soon';
+          wrap.appendChild(overlay);
+        }
+
+        card.appendChild(wrap);
+
+        var tick = document.createElement('div');
+        tick.className = 'fl718-ws-city__tick';
+        tick.setAttribute('aria-hidden', 'true');
+        card.appendChild(tick);
+
+        var name = document.createElement('div');
+        name.className = 'fl718-ws-city__name';
+        name.textContent = city.name;
+        card.appendChild(name);
+
+        var region = document.createElement('div');
+        region.className = 'fl718-ws-city__region';
+        region.textContent = city.region;
+        card.appendChild(region);
+
+        if (!isActive && !isComingSoon && city.coords) {
+          var coords = document.createElement('div');
+          coords.className = 'fl718-ws-city__coords';
+          coords.textContent = city.coords;
+          coords.setAttribute('aria-hidden', 'true');
+          card.appendChild(coords);
+        }
+
+        return card;
+      }
+
+      var chinaAfterReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function chinaAfterInit() {
+        var section = document.querySelector('.fl718-china-after');
+        if (!section) return;
+
+        chinaAfterBuildStrip();
+
+        if (chinaAfterReducedMotion) return;
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        var chinaAfterDatelineEl   = document.querySelector('.fl718-china-after__dateline');
+        var chinaAfterRuleEl       = document.querySelector('.fl718-china-after__rule');
+        var chinaAfterEyebrowEl    = document.querySelector('.fl718-china-after__eyebrow');
+        var chinaAfterCities       = Array.prototype.slice.call(section.querySelectorAll('.fl718-ws-city'));
+        var chinaAfterBottomRuleEl = document.querySelector('.fl718-china-after__bottom-rule');
+        var chinaAfterTaxonomyEl   = document.querySelector('.fl718-china-after__taxonomy');
+
+        if (chinaAfterCities.length > 0) {
+          gsap.set(chinaAfterCities, { opacity: 0, y: 16 });
+        }
+
+        var tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 82%',
+            once: true
+          }
+        });
+
+        function chinaAfterSplitChars(el) {
+          var text = el.textContent;
+          el.textContent = '';
+          var spans = [];
+          for (var i = 0; i < text.length; i++) {
+            var s = document.createElement('span');
+            s.textContent = text[i] === ' ' ? '\u00a0' : text[i];
+            s.style.display = 'inline-block';
+            s.style.opacity = '0';
+            s.style.transform = 'translateY(6px)';
+            el.appendChild(s);
+            spans.push(s);
+          }
+          return spans;
+        }
+
+        var chinaAfterCityEl   = chinaAfterDatelineEl.querySelector('.fl718-china-after__city');
+        var chinaAfterCoordsEl = chinaAfterDatelineEl.querySelector('.fl718-china-after__coords');
+        var chinaAfterYearEl   = chinaAfterDatelineEl.querySelector('.fl718-china-after__year');
+        var chinaAfterSeps     = chinaAfterDatelineEl.querySelectorAll('.fl718-china-after__sep');
+        var chinaAfterSep1     = chinaAfterSeps[0];
+        var chinaAfterSep2     = chinaAfterSeps[1];
+
+        gsap.set(chinaAfterDatelineEl, { opacity: 1, y: 0 });
+        if (chinaAfterSep1) gsap.set(chinaAfterSep1, { opacity: 0 });
+        if (chinaAfterSep2) gsap.set(chinaAfterSep2, { opacity: 0 });
+
+        var chinaAfterCityChars  = chinaAfterSplitChars(chinaAfterCityEl);
+        var chinaAfterCoordChars = chinaAfterSplitChars(chinaAfterCoordsEl);
+        var chinaAfterYearChars  = chinaAfterSplitChars(chinaAfterYearEl);
+
+        var charDefaults = { opacity: 1, y: 0, ease: 'power2.out', duration: 0.03 };
+
+        tl.to(chinaAfterCityChars,  Object.assign({}, charDefaults, { stagger: 0.045 }), 0);
+        tl.to(chinaAfterSep1,  { opacity: 1, duration: 0.2 }, '-=0.1');
+        tl.to(chinaAfterCoordChars, Object.assign({}, charDefaults, { stagger: 0.032 }), '-=0.05');
+        tl.to(chinaAfterSep2,  { opacity: 1, duration: 0.2 }, '-=0.1');
+        tl.to(chinaAfterYearChars,  Object.assign({}, charDefaults, { stagger: 0.06 }), '-=0.05');
+
+        tl.to(chinaAfterRuleEl,       { scaleX: 1, duration: 0.65, ease: 'power2.inOut' }, '-=0.1');
+        tl.to(chinaAfterEyebrowEl,    { opacity: 1, duration: 0.45, ease: 'power1.out' }, 1.0);
+        tl.to(chinaAfterCities,       { opacity: 1, y: 0, duration: 0.55, stagger: 0.09, ease: 'power2.out' }, 1.15);
+        tl.to(chinaAfterBottomRuleEl, { opacity: 1, duration: 0.4, ease: 'power1.out' }, 1.75);
+        tl.to(chinaAfterTaxonomyEl,   { opacity: 1, duration: 0.6, ease: 'power2.out' }, 1.9);
+
+        ScrollTrigger.refresh();
+
+        /* ── STATIC BURST LINK-OUT ── */
+        var CHINA_SCRAMBLE_CHARS = '0123456789ABCDEF°′″NSEW+-.·×∑Δ≈§';
+        var chinaAfterCurrentScramble = null;
+        var chinaAfterBurstTl         = null;
+        var chinaAfterWipeBar         = document.getElementById('chinaWipeBar');
+
+        var chinaAfterLinkedCards = Array.prototype.slice.call(
+          section.querySelectorAll('.fl718-ws-city--linked')
+        );
+
+        chinaAfterLinkedCards.forEach(function(card) {
+          card._chinaFlash = card.querySelector('.fl718-ws-city__flash');
+          card._chinaPing  = card.querySelector('.fl718-ws-city__ping');
+        });
+
+        function chinaAfterRandChar() {
+          return CHINA_SCRAMBLE_CHARS[Math.floor(Math.random() * CHINA_SCRAMBLE_CHARS.length)];
+        }
+
+        function chinaAfterScramble(el, finalText, onComplete) {
+          var chars = finalText.split('');
+          var resolved = [], resolveIdx = 0;
+          var intervalId, resolveId;
+          var stopped = false;
+
+          function updateDisplay() {
+            var out = '';
+            for (var i = 0; i < chars.length; i++) {
+              if (i < resolveIdx) {
+                out += resolved[i];
+              } else {
+                out += (chars[i] === ' ' || chars[i] === '′' || chars[i] === '°')
+                  ? chars[i] : chinaAfterRandChar();
+              }
+            }
+            el.textContent = out;
+          }
+
+          function resolveNext() {
+            if (stopped) return;
+            if (resolveIdx < chars.length) {
+              resolved[resolveIdx] = chars[resolveIdx];
+              resolveIdx++;
+              resolveId = setTimeout(resolveNext, 80);
+            } else {
+              clearInterval(intervalId);
+              el.textContent = finalText;
+              if (onComplete) onComplete();
+            }
+          }
+
+          intervalId = setInterval(updateDisplay, 40);
+          resolveId  = setTimeout(resolveNext, 120);
+          return {
+            stop: function() {
+              stopped = true;
+              clearInterval(intervalId);
+              clearTimeout(resolveId);
+            }
+          };
+        }
+
+        function chinaAfterResetCard(card) {
+          card._chinaActive = false;
+          gsap.set(card._chinaPing,  { opacity: 0 });
+          gsap.set(card._chinaFlash, { opacity: 0 });
+          card._chinaPing.textContent = '';
+          if (chinaAfterWipeBar) {
+            gsap.set(chinaAfterWipeBar, { x: '-100%', pointerEvents: 'none' });
+          }
+        }
+
+        function chinaAfterStaticBurst(card, coordsText, href) {
+          var ping     = card._chinaPing;
+          var flash    = card._chinaFlash;
+          var pingRect = ping.getBoundingClientRect();
+          var burstEls = [];
+
+          coordsText.split('').forEach(function(ch, i) {
+            var span = document.createElement('div');
+            span.className     = 'fl718-china-burst-char';
+            span.textContent   = ch;
+            span.style.left    = (pingRect.left + i * 6.2) + 'px';
+            span.style.top     = pingRect.top + 'px';
+            span.style.opacity = '0';
+            document.body.appendChild(span);
+            burstEls.push(span);
+          });
+
+          if (chinaAfterBurstTl) chinaAfterBurstTl.kill();
+
+          chinaAfterBurstTl = gsap.timeline({
+            onComplete: function() {
+              burstEls.forEach(function(s) {
+                if (s.parentNode) s.parentNode.removeChild(s);
+              });
+              if (href && href !== '#') {
+                window.location.href = href;
+              } else {
+                chinaAfterResetCard(card);
+              }
+            }
+          });
+
+          chinaAfterBurstTl.set(burstEls, { opacity: 1 }, 0);
+          burstEls.forEach(function(span, i) {
+            var sx = (Math.random() > 0.5 ? 1 : -1) * (40 + Math.random() * 45);
+            var sy = (Math.random() > 0.5 ? 1 : -1) * (20 + Math.random() * 45);
+            chinaAfterBurstTl.to(span, {
+              x: sx, y: sy, opacity: 0,
+              duration: 0.5, ease: 'power2.in', delay: i * 0.018
+            }, 0);
+          });
+
+          chinaAfterBurstTl.set(flash, { opacity: 0.92 }, 0.04);
+          chinaAfterBurstTl.to(flash, { opacity: 0, duration: 0.14, ease: 'power2.out' }, 0.04);
+
+          if (chinaAfterWipeBar) {
+            chinaAfterBurstTl.set(chinaAfterWipeBar, { x: '-100%', pointerEvents: 'all' }, 0.05);
+            chinaAfterBurstTl.to(chinaAfterWipeBar, { x: '0%', duration: 0.4, ease: 'power2.inOut' }, 0.18);
+          }
+        }
+
+        chinaAfterLinkedCards.forEach(function(card) {
+          card._chinaActive = false;
+
+          card.addEventListener('click', function(e) {
+            e.preventDefault();
+            if (card._chinaActive) return;
+            chinaAfterHandleClick(card);
+          });
+        });
+
+        function chinaAfterHandleClick(card) {
+          card._chinaActive = true;
+
+          var coords = card.getAttribute('data-coords') || '';
+          var href   = card.getAttribute('href') || '#';
+          var ping   = card._chinaPing;
+
+          if (chinaAfterReducedMotion) {
+            if (href && href !== '#') window.location.href = href;
+            card._chinaActive = false;
+            return;
+          }
+
+          if (chinaAfterCurrentScramble) {
+            chinaAfterCurrentScramble.stop();
+            chinaAfterCurrentScramble = null;
+          }
+
+          gsap.set(ping, { opacity: 1 });
+          ping.textContent = '';
+
+          chinaAfterCurrentScramble = chinaAfterScramble(ping, coords, function() {
+            chinaAfterCurrentScramble = null;
+            setTimeout(function() {
+              gsap.to(ping, {
+                opacity: 0,
+                duration: 0.35,
+                ease: 'power1.in',
+                onComplete: function() {
+                  chinaAfterStaticBurst(card, coords, href);
+                }
+              });
+            }, 600);
+          });
+        }
+      }
+
+      if (document.readyState === 'complete') {
+        chinaAfterInit();
+      } else {
+        window.addEventListener('load', chinaAfterInit);
+      }
+
+    })();
+  </script>
+
+</body>
+</html>
